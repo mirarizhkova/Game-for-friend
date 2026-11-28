@@ -3,19 +3,18 @@
 <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2">
 <style>
 *{box-sizing:border-box}html{scrollbar-gutter:stable both-edges}body{margin:0;min-height:100dvh;background:#e8e4d8;color:#403c32;font:15px system-ui,sans-serif;display:grid;align-items:start;justify-items:center}main{width:min(100%,460px);padding:10px}header,.stats,.orders,.controls{display:flex;align-items:center;gap:8px}header{justify-content:space-between;margin-bottom:8px}h1{font-size:20px;margin:0}.header-actions{display:flex;align-items:center;gap:6px}#sound{min-width:42px;padding:9px 10px}#sound[aria-pressed=false]{background:#968c7e}small{color:#71685b}button{border:0;border-radius:12px;background:#584e40;color:white;font:inherit;padding:9px 13px;cursor:pointer}button:disabled{opacity:.45}.stats>div,.orders>div{background:#fffcf4;border-radius:12px;flex:1;padding:8px 10px}.stats b{display:block;font-size:19px}.stats>div{min-width:0;padding:7px}.stats #next{height:27px}.food-icon{width:30px;height:30px;object-fit:contain;vertical-align:middle}.orders .food-icon{width:48px;height:48px}.chain{gap:0!important}.chain .food-icon{width:7.6%;height:34px;min-width:0;object-fit:contain;object-position:center bottom}.chain i{font-size:8px}.stats small{font-size:11px}.orders{margin:8px 0}.orders b{font-size:20px}.orders .done{background:#d5e7cc}.overlay{position:relative}canvas{width:100%;height:auto;display:block;touch-action:none;border-radius:18px;background:#d6d3bc;box-shadow:0 12px 30px #493b2626}.controls{margin:8px 0;justify-content:center}.controls input{width:100%;accent-color:#66835f}.chain{display:flex;align-items:center;justify-content:space-between;background:#fffcf4;border-radius:12px;padding:8px;font-size:clamp(12px,4vw,19px);gap:2px}.chain i{font-style:normal;color:#a89c83;font-size:10px}p{font-size:12px;line-height:1.45;margin:8px 3px;color:#625b50}#notice{min-height:18px;font-weight:600}.end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#3e3826b8;color:white;border-radius:18px;gap:12px;padding:20px}.end[hidden],#nextLevel[hidden]{display:none}#nextLevel{width:100%;height:36px;margin:0;background:#547553}.next-level-slot{height:44px;padding-top:8px}details.help{margin:8px 3px;color:#625b50;font-size:12px;line-height:1.45}details.help summary{cursor:pointer;font-size:13px;font-weight:600;padding:6px 0}details.help p{margin:5px 0 0}.end strong{font-size:26px}
-</style></head><body><main><header><div><h1>Чаепитие</h1><small id="game-version">Игровой прототип · 04.6</small></div><div class="header-actions"><button id="sound" type="button" aria-label="Выключить звук" aria-pressed="true" title="Выключить звук">🔊</button><button id="reset">Заново</button></div></header>
+</style></head><body><main><header><div><h1>Чаепитие</h1><small id="game-version">Игровой прототип · 04.7</small></div><div class="header-actions"><button id="sound" type="button" aria-label="Выключить звук" aria-pressed="true" title="Выключить звук">🔊</button><button id="reset">Заново</button></div></header>
 <div class="stats"><div><small>Очки</small><b id="score">0</b></div><div><small>Рекорд</small><b id="best">0</b></div><div><small>Следующий</small><b id="next"></b></div><div><small>Лёд</small><b id="ice">0</b></div></div><div class="orders" id="orders"></div>
 <div class="overlay"><canvas id="game" width="720" height="1000" aria-label="Игровой стол. Передвигайте смайлик влево и вправо, отпустите для броска."></canvas><div class="end" id="end" hidden><strong id="result"></strong><span id="resultText"></span><button id="again">Играть снова</button></div></div>
 <div class="controls"><small>Позиция</small><input id="position" type="range" min="25" max="335" value="180" aria-label="Позиция броска"><button id="swap">⇄</button></div>
 <div class="next-level-slot"><button id="nextLevel" hidden>Следующий уровень →</button></div><div class="chain" id="chain"></div><p id="notice"></p><details class="help"><summary>Как играть</summary><p>Удерживай палец или мышь на столе, передвигай предмет влево и вправо, отпусти для броска. Направление всегда вдоль стола. Лёд открывается от ударной волны при объединении одинаковых предметов. Прямое попадание в лёд его не разрушает. Выполни заказы и очисти лёд. Каждое объединение приносит очки; рекорд сохраняется на этом устройстве. После очистки льда можно продолжать игру или самостоятельно перейти к следующему уровню. Пунктирная линия показывает приближение к зоне запуска. Партия закончится, только если для следующего предмета не останется места.</p></details></main>
-<script src="./tea-art.js?v=1"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('game'),c=canvas.getContext('2d');
-const icons=['Цветочная чайная чашка','Хрустальная пиала','Янтарный чай','Фарфоровая чашка','Цветочный молочный чай','Лавандовый чай','Изумрудная матча','Роскошный молочный чай','Высокий стакан матча','Фруктовый коктейль','Императорский чайник'];
-const spriteUrls=TEA_ART.slice();let newTeaArt=false;
-const sprites=spriteUrls.map(url=>{let img=new Image();img.src=url;return img});
-const thumb=l=>'<img class="food-icon" src="'+spriteUrls[l]+'" alt="'+icons[l]+'">';
+const icons=['Фарфоровая чашка с золотом','Голубая пиала','Янтарный чай','Цветочная чашка','Перламутровый молочный чай','Лавандовый чай','Изумрудная матча','Клубничное парфе','Звёздный коктейль','Фруктовый коктейль','Цветочный чайник'];
+const spriteUrls=Array(11).fill('');let newTeaArt=false;
+const sprites=Array(11).fill(null);
+const thumb=l=>spriteUrls[l]?'<img class="food-icon" src="'+spriteUrls[l]+'" alt="'+icons[l]+'">':'<span class="food-icon" style="display:inline-block" aria-hidden="true"></span>';
 $('chain').innerHTML=icons.map((_,l)=>thumb(l)).join('<i>›</i>');
 
 function splitTeaAtlas(pixels,w,h){
@@ -65,17 +64,16 @@ function splitTeaAtlas(pixels,w,h){
 }
 async function loadNewTeaArt(){
  try{
-  const sheet=new Image();sheet.src='./11.png?v=1';
-  await new Promise((resolve,reject)=>{if(sheet.complete&&sheet.naturalWidth)resolve();else{sheet.onload=resolve;sheet.onerror=reject;}});
+  const sheet=new Image();
+  await new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=reject;sheet.src='./11.png?v=afd9e6d6';});
   const off=document.createElement('canvas');off.width=sheet.naturalWidth;off.height=sheet.naturalHeight;
   const ctx=off.getContext('2d',{willReadFrequently:true});ctx.drawImage(sheet,0,0);
   const parts=splitTeaAtlas(ctx.getImageData(0,0,off.width,off.height).data,off.width,off.height);
   const urls=parts.map(p=>{const cv=document.createElement('canvas');cv.width=p.width;cv.height=p.height;cv.getContext('2d').putImageData(new ImageData(p.data,p.width,p.height),0,0);return cv.toDataURL('image/png');});
   const images=await Promise.all(urls.map(url=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url;})));
-  const names=['Фарфоровая чашка с золотом','Голубая пиала','Янтарный чай','Цветочная чашка','Перламутровый молочный чай','Лавандовый чай','Изумрудная матча','Клубничное парфе','Звёздный коктейль','Фруктовый коктейль','Цветочный чайник'];
-  spriteUrls.splice(0,11,...urls);sprites.splice(0,11,...images);icons.splice(0,11,...names);newTeaArt=true;
-  $('chain').innerHTML=icons.map((_,l)=>thumb(l)).join('<i>›</i>');$('game-version').textContent='Игровой прототип · 04.7';refresh();
- }catch(e){/* Existing artwork remains available until the new PNG is present. */}
+  spriteUrls.splice(0,11,...urls);sprites.splice(0,11,...images);newTeaArt=true;
+  $('chain').innerHTML=icons.map((_,l)=>thumb(l)).join('<i>›</i>');refresh();status('Направь первый напиток к ледяной стене. Следующим создай пару.');
+ }catch(e){console.error('Не удалось загрузить напитки',e);status('Не удалось загрузить 11.png. Обнови страницу.');}
 }
 
 let best=0;try{best=Math.max(0,Number(localStorage.getItem('teahouse-best'))||0)}catch(e){}
@@ -111,7 +109,7 @@ function unproj(x,y){let wy=clamp((y-110)/1.74,0,H),s=.65+.35*wy/H;return{x:clam
 function useful(){const reachable=new Map(),present=new Set();for(const b of balls)if(!b.dead&&b.l<5)present.add(b.l);for(let x=22;x<W-18;x+=9){let best=null,front=-1;for(const b of balls){if(b.dead||Math.abs(x-b.x)>b.r+radius(0))continue;let y=b.y+Math.sqrt(Math.max(0,(b.r+radius(0))**2-(x-b.x)**2));if(y>front&&y<LY+10){best=b;front=y}}for(const a of ice){if(iceFront(x,radius(0),a)>front)best=null}if(best&&best.l<5)reachable.set(best.l,(reachable.get(best.l)||0)+1)}return {direct:[...reachable.keys()],present:[...present]}}
 function supply(){const a=useful();if(a.direct.length&&(misses>=1||Math.random()<.88)){misses=0;return rand(a.direct)}if(a.present.length&&Math.random()<.85){misses=0;return rand(a.present)}misses++;return Math.floor(Math.random()*5)}
 function status(s){$('notice').textContent=s}
-function refresh(){$('nextLevel').hidden=ice.length>0;$('nextLevel').disabled=flight;$('score').textContent=score;$('best').textContent=best;$('next').innerHTML=thumb(next);$('ice').textContent=ice.length;$('position').value=launch;$('position').disabled=flight||ended;$('swap').disabled=flight||ended||swapUsed;$('orders').innerHTML=orders.map((o,i)=>'<div class="'+(o.done?'done':'')+'"><small>Заказ '+(i+1)+'</small><br><b>'+thumb(o.l)+' '+(o.done?'✓':'×1')+'</b></div>').join('')}
+function refresh(){$('reset').disabled=!newTeaArt;$('nextLevel').hidden=ice.length>0;$('nextLevel').disabled=flight;$('score').textContent=score;$('best').textContent=best;$('next').innerHTML=thumb(next);$('ice').textContent=ice.length;$('position').value=launch;$('position').disabled=!newTeaArt||flight||ended;$('swap').disabled=!newTeaArt||flight||ended||swapUsed;$('orders').innerHTML=orders.map((o,i)=>'<div class="'+(o.done?'done':'')+'"><small>Заказ '+(i+1)+'</small><br><b>'+thumb(o.l)+' '+(o.done?'✓':'×1')+'</b></div>').join('')}
 function clearAt(x,r=radius(active)){return balls.every(b=>b.dead||Math.hypot(b.x-x,b.y-LY)>b.r+r+2)}
 function freeLaunch(x){const r=radius(active);x=clamp(x,r+2,W-r-2);if(clearAt(x,r))return x;for(let d=3;d<W;d+=3){for(let q of [x-d,x+d])if(q>=r+2&&q<=W-r-2&&clearAt(q,r))return q}return null}
 function position(x){const q=freeLaunch(x);if(q!==null){launch=q;$('position').value=q}}
@@ -119,11 +117,11 @@ function reset(){balls=[];ice=[];particles=[];pulses=[];orders=[{l:5,done:false}
 const layout=[[0,2,3,1,4],[1,0,2,4,3],[2,3,1,0,4],[3,4,0,2,1],[4,1,3,2,0],[1,2,0,1,3]];
 layout.forEach((row,i)=>row.forEach((l,j)=>ice.push({x:45+j*60+(i%2)*30,y:28+i*34,w:64,h:44,l})));
 
-refresh();status('Направь первый смайлик к ледяной стене. Следующим создай пару.')}
+refresh();status(newTeaArt?'Направь первый напиток к ледяной стене. Следующим создай пару.':'Загружаем напитки…')}
 function burst(x,y,color,n=15){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*140,vy:(Math.random()-.5)*140,t:.35+Math.random()*.4,color})}
 function merge(a,b){a.dead=b.dead=true;const x=(a.x+b.x)/2,y=(a.y+b.y)/2,l=a.l+1;let vx=(a.vx+b.vx)*.42,vy=(a.vy+b.vy)*.42;const speed=Math.hypot(vx,vy);if(speed>300){vx*=300/speed;vy*=300/speed}balls.push(make(x,y,l,vx,vy));burst(x,y,'#f8cb6a',18);pulses.push({x,y,t:.55});sfx('merge');addScore(l*10);let released=0;ice=ice.filter(o=>{if(iceContact(x,y,o).d>ICE_RADIUS)return true;let dx=o.x-x,dy=o.y-y,d=Math.hypot(dx,dy)||1;balls.push(make(o.x,o.y,o.l,dx/d*26,dy/d*26));burst(o.x,o.y,'#b3eaf3',12);released++;return false});let completed=false;for(const o of orders){if(!o.done&&o.l===l){o.done=true;addScore(100);completed=true;break}}if(released){addScore(released*5);sfx('ice');if(!ice.length)sfx('clear')}if(completed)sfx('order');refresh();status(completed?'Заказ выполнен! +100':released?'Цепная реакция! Лёд: −'+released:'Объединение: '+icons[l])}
 function aimDir(){return[0,-1]}
-function shoot(){if(flight||ended)return;let q=freeLaunch(launch);if(q===null){finish(false);return}launch=q;unlockAudio();sfx('shot');balls.push(make(launch,LY,active,0,-SPEED));flight=true;settle=elapsed=0;shots++;aim=null;refresh();status('Предметы движутся…')}
+function shoot(){if(!newTeaArt||flight||ended)return;let q=freeLaunch(launch);if(q===null){finish(false);return}launch=q;unlockAudio();sfx('shot');balls.push(make(launch,LY,active,0,-SPEED));flight=true;settle=elapsed=0;shots++;aim=null;refresh();status('Предметы движутся…')}
 function finish(win){ended=true;if(!win)sfx('loss');$('result').textContent=win?'Чайная открыта!':'Стол переполнен';$('resultText').textContent='Очки: '+score+' · рекорд: '+best+' · бросков: '+shots;$('end').hidden=false;refresh()}
 function boundary(b){for(const [k,v,m] of [['x','vx',W],['y','vy',H]]){if(b[k]<b.r){b[k]=b.r;b[v]=Math.abs(b[v])*WALL}if(b[k]>m-b.r){b[k]=m-b.r;b[v]=-Math.abs(b[v])*WALL}}}
 // Collision against the rotated diamond footprint, using its nearest edge.
