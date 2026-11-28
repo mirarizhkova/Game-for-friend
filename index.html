@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- Release 05.4: breaking ice no longer spawns extra drinks -->
+<!-- Release 05.5: silent sliding and animated ice shattering -->
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Чаепитие</title>
 <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2">
 <style>
 *{box-sizing:border-box}html{scrollbar-gutter:stable both-edges}body{margin:0;min-height:100dvh;background:#e8e4d8;color:#403c32;font:15px system-ui,sans-serif;display:grid;align-items:start;justify-items:center}main{width:min(100%,460px);padding:10px}header,.stats,.controls{display:flex;align-items:center;gap:8px}header{justify-content:space-between;margin-bottom:8px}h1{font-size:20px;margin:0}.header-actions{display:flex;align-items:center;gap:6px}#sound{min-width:42px;padding:9px 10px}#sound[aria-pressed=false]{background:#968c7e}small{color:#71685b}button{border:0;border-radius:12px;background:#584e40;color:white;font:inherit;padding:9px 13px;cursor:pointer}button:disabled{opacity:.45}.stats>div{background:#fffcf4;border-radius:12px;flex:1;padding:8px 10px}.stats b{display:block;font-size:19px}.stats>div{min-width:0;padding:7px}.stats #next{height:27px}.food-icon{width:30px;height:30px;object-fit:contain;vertical-align:middle}.chain{gap:0!important}.chain .food-icon{width:7.6%;height:34px;min-width:0;object-fit:contain;object-position:center bottom}.chain i{font-size:8px}.stats small{font-size:11px}.stats{margin-bottom:8px}.overlay{position:relative}canvas{width:100%;height:auto;display:block;touch-action:none;border-radius:18px;background:#d6d3bc;box-shadow:0 12px 30px #493b2626}.controls{margin:8px 0;justify-content:center}.chain{display:flex;align-items:center;justify-content:space-between;background:#fffcf4;border-radius:12px;padding:8px;font-size:clamp(12px,4vw,19px);gap:2px}.chain i{font-style:normal;color:#a89c83;font-size:10px}p{font-size:12px;line-height:1.45;margin:8px 3px;color:#625b50}#notice{min-height:18px;font-weight:600}.end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#3e3826b8;color:white;border-radius:18px;gap:12px;padding:20px}.end[hidden],#nextLevel[hidden]{display:none}#nextLevel{width:100%;height:36px;margin:0;background:#547553}.next-level-slot{height:44px;padding-top:8px}details.help{margin:8px 3px;color:#625b50;font-size:12px;line-height:1.45}details.help summary{cursor:pointer;font-size:13px;font-weight:600;padding:6px 0}details.help p{margin:5px 0 0}.end strong{font-size:26px}
-</style></head><body><main><header><div><h1>Чаепитие</h1><small id="game-version">Игровой прототип · 05.4</small></div><div class="header-actions"><button id="sound" type="button" aria-label="Выключить звук" aria-pressed="true" title="Выключить звук">🔊</button><button id="reset">Заново</button></div></header>
+</style></head><body><main><header><div><h1>Чаепитие</h1><small id="game-version">Игровой прототип · 05.5</small></div><div class="header-actions"><button id="sound" type="button" aria-label="Выключить звук" aria-pressed="true" title="Выключить звук">🔊</button><button id="reset">Заново</button></div></header>
 <div class="stats"><div><small>Очки</small><b id="score">0</b></div><div><small>Рекорд</small><b id="best">0</b></div><div><small>Следующий</small><b id="next"></b></div><div><small>Лёд</small><b id="ice">0</b></div></div>
 <div class="overlay"><canvas id="game" width="720" height="1000" aria-label="Игровой стол. Передвигайте смайлик влево и вправо, отпустите для броска."></canvas><div class="end" id="end" hidden><strong id="result"></strong><span id="resultText"></span><button id="again">Играть снова</button></div></div>
 <div class="controls"><button id="swap" aria-label="Поменять текущий и следующий напитки" title="Поменять напитки">⇄</button></div>
@@ -81,7 +81,7 @@ async function loadNewTeaArt(){
 let best=0;try{best=Math.max(0,Number(localStorage.getItem('teahouse-best'))||0)}catch(e){}
 function addScore(n){score+=n;if(score>best){best=score;try{localStorage.setItem('teahouse-best',String(best))}catch(e){}}}
 // Quiet tactile ASMR soundscape, synthesized locally with Web Audio.
-let audio=null,master=null,noiseBuffer=null,slide=null,soundOn=true;
+let audio=null,master=null,noiseBuffer=null,soundOn=true;
 try{soundOn=localStorage.getItem('teahouse-sound')!=='off'}catch(e){}
 const lastSound={};
 function soundButton(){const b=$('sound');b.textContent=soundOn?'🔊':'🔇';b.title=soundOn?'Выключить звук':'Включить звук';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(soundOn))}
@@ -93,10 +93,7 @@ function unlockAudio(){if(!soundOn)return;try{
   noiseBuffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*3),audio.sampleRate);
   const data=noiseBuffer.getChannelData(0);let brown=0;
   for(let i=0;i<data.length;i++){const white=Math.random()*2-1;brown=.88*brown+.12*white;data[i]=white*.34+brown*.66;}
-  // Persistent filtered friction loop; its gain follows actual speed.
-  const source=audio.createBufferSource(),hp=audio.createBiquadFilter(),lp=audio.createBiquadFilter(),gain=audio.createGain();
-  source.buffer=noiseBuffer;source.loop=true;hp.type='highpass';hp.frequency.value=95;lp.type='lowpass';lp.frequency.value=680;lp.Q.value=.55;gain.gain.value=0;
-  source.connect(hp);hp.connect(lp);lp.connect(gain);gain.connect(master);source.start();slide={gain,lp};
+
  }
  if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});
 }catch(e){}}
@@ -122,29 +119,30 @@ function sfx(kind,strength=1){if(!soundOn||!audio||audio.state!=='running')retur
  const t=audio.currentTime,interval={shot:.09,hit:.13,iceHit:.15,merge:.14,ice:.22,clear:.4,swap:.12,loss:.4}[kind]||.12;
  if(t-(lastSound[kind]??-100)<interval)return;lastSound[kind]=t;
  switch(kind){
- case 'shot':noise(t,.08,.07,480,.6);break;
+ case 'shot':break;
  case 'hit':glass(t,.42+.48*strength,true);break;
  case 'iceHit':iceImpact(t,strength);break;
  case 'merge':glass(t,.83,true);glass(t+.085,.28,false);break;
- case 'ice':for(let i=0;i<3;i++){noise(t+i*.031,.065,.065/(1+i*.7),1800+i*210,.65);tone(t+i*.031,1200+i*170,.09,.013/(i+1));}break;
+ case 'ice':{
+  const v=.65+.35*Math.min(1,strength);
+  // First a brittle crack, then several irregular translucent-ice-like crunches.
+  noise(t,.036,.16*v,1200,.75);tone(t,510,.065,.036*v);
+  for(let i=0;i<5;i++){const u=t+.105+i*.024+Math.random()*.013,amp=v*(.15-i*.019);
+   noise(u,.045+i*.009,amp,1700+i*180,.72);
+   tone(u,980+i*137,.075,.025*v/(1+i*.35));
+   tone(u+.007,1900+i*83,.055,.009*v/(1+i*.3));
+  }break;
+ }
  case 'clear':glass(t,.45,false);glass(t+.12,.30,true);break;
  case 'swap':noise(t,.065,.055,640);break;
  case 'loss':noise(t,.16,.045,260);break;
  }
 }catch(e){}}
-function updateSlide(){
- if(!slide||!audio||audio.state!=='running')return;
- let motion=0;
- if(soundOn&&!ended&&flight){for(const b of balls)if(!b.dead){const speed=Math.hypot(b.vx,b.vy);motion+=Math.min(1,Math.max(0,(speed-8)/410))**2;}}
- const v=Math.min(1,Math.sqrt(motion)),t=audio.currentTime;
- slide.gain.gain.setTargetAtTime(soundOn?.20*v:0,t,.045);
- slide.lp.frequency.setTargetAtTime(410+v*710,t,.07);
-}
-$('sound').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('teahouse-sound',soundOn?'on':'off')}catch(e){}soundButton();if(soundOn){unlockAudio();if(master)master.gain.setTargetAtTime(.36,audio.currentTime,.025)}else if(master){master.gain.setTargetAtTime(0,audio.currentTime,.025);if(slide)slide.gain.gain.setTargetAtTime(0,audio.currentTime,.025)}});
+$('sound').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('teahouse-sound',soundOn?'on':'off')}catch(e){}soundButton();if(soundOn){unlockAudio();if(master)master.gain.setTargetAtTime(.36,audio.currentTime,.025)}else if(master){master.gain.setTargetAtTime(0,audio.currentTime,.025);}});
 soundButton();
 const W=360,H=480,LY=380,LOSS_Y=345,DT=1/120,SPEED=1000,DRAG=2.15,WALL=.04,ICE_RADIUS=58;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=a=>a[Math.floor(Math.random()*a.length)],radius=l=>17+1.05*l;
-let balls=[],ice=[],particles=[],pulses=[],active=0,next=1,launch=180,score=0,shots=0,flight=false,settle=0,elapsed=0,ended=false,aim=null,drag=null,swapUsed=false,misses=0,last=performance.now(),acc=0;
+let balls=[],ice=[],particles=[],pulses=[],iceBreaks=[],active=0,next=1,launch=180,score=0,shots=0,flight=false,settle=0,elapsed=0,ended=false,aim=null,drag=null,swapUsed=false,misses=0,last=performance.now(),acc=0;
 function make(x,y,l,vx=0,vy=0){return{x,y,l,r:radius(l),vx,vy,dead:false}}
 // Approximate the visible cup footprint, allowing natural front/back occlusion.
 function footprint(l,y){
@@ -167,13 +165,13 @@ function refresh(){$('reset').disabled=!newTeaArt;$('nextLevel').hidden=ice.leng
 function clearAt(x){return balls.every(b=>b.dead||pairContact({x,y:LY,l:active},b).d>1.025)}
 function freeLaunch(x){const r=footprint(active,LY).rx;x=clamp(x,r+2,W-r-2);if(clearAt(x,r))return x;for(let d=3;d<W;d+=3){for(let q of [x-d,x+d])if(q>=r+2&&q<=W-r-2&&clearAt(q,r))return q}return null}
 function position(x){const q=freeLaunch(x);if(q!==null){launch=q}}
-function reset(){balls=[];ice=[];particles=[];pulses=[];active=0;next=0;launch=180;score=shots=misses=0;flight=ended=swapUsed=false;aim=drag=null;settle=elapsed=0;$('end').hidden=true;
+function reset(){balls=[];ice=[];particles=[];pulses=[];iceBreaks=[];active=0;next=0;launch=180;score=shots=misses=0;flight=ended=swapUsed=false;aim=drag=null;settle=elapsed=0;$('end').hidden=true;
 const layout=[[0,2,3,1,4],[1,0,2,4,3],[2,3,1,0,4],[3,4,0,2,1],[4,1,3,2,0],[1,2,0,1,3]];
 layout.forEach((row,i)=>row.forEach((l,j)=>ice.push({x:45+j*60+(i%2)*30,y:28+i*34,w:64,h:44,l})));
 
 refresh();status(newTeaArt?'Направь первый напиток к ледяной стене. Следующим создай пару.':'Загружаем напитки…')}
 function burst(x,y,color,n=15){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*140,vy:(Math.random()-.5)*140,t:.35+Math.random()*.4,color})}
-function merge(a,b){a.dead=b.dead=true;const x=(a.x+b.x)/2,y=(a.y+b.y)/2,l=a.l+1;let vx=(a.vx+b.vx)*.42,vy=(a.vy+b.vy)*.42;const speed=Math.hypot(vx,vy);if(speed>300){vx*=300/speed;vy*=300/speed}balls.push(make(x,y,l,vx,vy));burst(x,y,'#f8cb6a',18);pulses.push({x,y,t:.55});sfx('merge');addScore(l*10);let released=0;ice=ice.filter(o=>{if(iceContact(x,y,o).d>ICE_RADIUS)return true;burst(o.x,o.y,'#b3eaf3',12);released++;return false});if(released){addScore(released*5);sfx('ice');if(!ice.length)sfx('clear')}refresh();status(released?'Цепная реакция! Лёд: −'+released:'Объединение: '+icons[l])}
+function merge(a,b){a.dead=b.dead=true;const x=(a.x+b.x)/2,y=(a.y+b.y)/2,l=a.l+1;let vx=(a.vx+b.vx)*.42,vy=(a.vy+b.vy)*.42;const speed=Math.hypot(vx,vy);if(speed>300){vx*=300/speed;vy*=300/speed}balls.push(make(x,y,l,vx,vy));burst(x,y,'#f8cb6a',18);pulses.push({x,y,t:.55});sfx('merge');addScore(l*10);let released=0;ice=ice.filter(o=>{if(iceContact(x,y,o).d>ICE_RADIUS)return true;breakIce(o);released++;return false});if(released){addScore(released*5);sfx('ice',Math.min(1,released/3));if(!ice.length)sfx('clear')}refresh();status(released?'Цепная реакция! Лёд: −'+released:'Объединение: '+icons[l])}
 function aimDir(){return[0,-1]}
 function shoot(){if(!newTeaArt||flight||ended)return;let q=freeLaunch(launch);if(q===null){finish(false);return}launch=q;unlockAudio();sfx('shot');balls.push(make(launch,LY,active,0,-SPEED));flight=true;settle=elapsed=0;shots++;aim=null;refresh();status('Предметы движутся…')}
 function finish(win){ended=true;if(!win)sfx('loss');$('result').textContent=win?'Чайная открыта!':'Стол переполнен';$('resultText').textContent='Очки: '+score+' · рекорд: '+best+' · бросков: '+shots;$('end').hidden=false;refresh()}
@@ -190,7 +188,7 @@ function iceContact(x,y,a){
 }
 function iceFront(x,r,a){if(Math.abs(x-a.x)>a.w/2+r)return -Infinity;for(let y=a.y+a.h/2+r;y>=a.y-a.h/2-r;y-=2)if(iceContact(x,y,a).d<=r)return y;return -Infinity}
 function collideIce(b,a){const hit=iceContact(b.x,b.y,a);if(hit.d>=b.r)return;const {nx,ny}=hit;b.x+=nx*(b.r-hit.d+.05);b.y+=ny*(b.r-hit.d+.05);const v=b.vx*nx+b.vy*ny;if(v<0){if(-v>35)sfx('iceHit',Math.min(1,-v/420));let tx=b.vx-v*nx,ty=b.vy-v*ny;b.vx=tx*.52-v*.025*nx;b.vy=ty*.52-v*.025*ny;a.wiggle=Math.min(3,Math.max(a.wiggle||0,-v*.014))}}
-function step(){for(const a of ice)a.wiggle=Math.max(0,(a.wiggle||0)-DT*15);for(const p of pulses)p.t-=DT;pulses=pulses.filter(p=>p.t>0);for(const p of particles){p.x+=p.vx*DT;p.y+=p.vy*DT;p.t-=DT}particles=particles.filter(p=>p.t>0);if(!flight||ended)return;elapsed+=DT;for(const b of balls){if(b.dead)continue;b.x+=b.vx*DT;b.y+=b.vy*DT;let drag=Math.exp(-DRAG*DT);b.vx*=drag;b.vy*=drag;boundary(b);for(const a of ice)collideIce(b,a);if(Math.hypot(b.vx,b.vy)<6)b.vx=b.vy=0}
+function step(){for(const a of iceBreaks)a.age+=DT;iceBreaks=iceBreaks.filter(a=>a.age<.64);for(const a of ice)a.wiggle=Math.max(0,(a.wiggle||0)-DT*15);for(const p of pulses)p.t-=DT;pulses=pulses.filter(p=>p.t>0);for(const p of particles){p.x+=p.vx*DT;p.y+=p.vy*DT;p.t-=DT}particles=particles.filter(p=>p.t>0);if(!flight||ended)return;elapsed+=DT;for(const b of balls){if(b.dead)continue;b.x+=b.vx*DT;b.y+=b.vy*DT;let drag=Math.exp(-DRAG*DT);b.vx*=drag;b.vy*=drag;boundary(b);for(const a of ice)collideIce(b,a);if(Math.hypot(b.vx,b.vy)<6)b.vx=b.vy=0}
 for(let k=0;k<6;k++){for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){let a=balls[i],b=balls[j];if(a.dead||b.dead)continue;const hit=pairContact(a,b);if(a.l===b.l&&a.l<icons.length-1&&hit.d<=1.05){merge(a,b);continue}if(hit.d>=1)continue;let {nx,ny}=hit,overlap=Math.max(0,hit.penetration)/2;a.x-=nx*overlap;a.y-=ny*overlap;b.x+=nx*overlap;b.y+=ny*overlap;let rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){if(-rv>45)sfx('hit',Math.min(1,-rv/300));let im=-rv*.51;a.vx=(a.vx-im*nx)*.96;a.vy=(a.vy-im*ny)*.96;b.vx=(b.vx+im*nx)*.96;b.vy=(b.vy+im*ny)*.96;for(const p of [a,b]){let speed=Math.hypot(p.vx,p.vy);if(speed>300){p.vx*=300/speed;p.vy*=300/speed}}}}
 for(const b of balls)if(!b.dead){boundary(b);for(const a of ice)collideIce(b,a);}}
 balls=balls.filter(b=>!b.dead);if(balls.some(b=>Math.hypot(b.vx,b.vy)>9))settle=0;else settle+=DT;if(settle>.18||elapsed>4){for(const b of balls)b.vx=b.vy=0;flight=false;active=next;next=supply();swapUsed=false;let q=freeLaunch(launch);if(q===null){finish(false);return}launch=q;refresh();status(ice.length?'Прицелься и брось следующий смайлик.':'Лёд очищен! Продолжай объединять или переходи к следующему уровню.')}}
@@ -200,6 +198,27 @@ function shape(offset=0){return [[0,0],[W,0],[W,H],[0,H]].map(([x,y])=>{let p=pr
 function bg(){c.fillStyle='#ded9ca';c.fillRect(0,0,720,1000);c.fillStyle='#795b43';c.fillRect(0,0,720,107);c.fillStyle='#e7e9c9';c.fillRect(15,10,690,86);for(let i=0;i<7;i++){ellipse(30+i*110,96,72,48,'#a7c3a0');ellipse(55+i*110,105,44,28,'#65886e')}c.fillStyle='#795b43';for(const x of [12,233,475,695])c.fillRect(x,8,12,100);c.fillRect(0,0,720,10);poly(shape(36),'#674a37');poly(shape(18),'#ab815a');poly(shape(),'#b9cc9e','#e7c592',13);poly(shape(),null,'#70533a',3);c.save();poly(shape());c.clip();const g=c.createLinearGradient(0,110,0,950);g.addColorStop(0,'#a8bf92');g.addColorStop(1,'#e1e9c3');c.fillStyle=g;c.fillRect(0,110,720,840);for(let x=0;x<=W;x+=40){const p=proj(x,0),q=proj(x,H);c.strokeStyle='#829a7130';c.lineWidth=2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke()}let a=proj(0,LOSS_Y),b=proj(W,LOSS_Y);c.setLineDash([12,10]);c.strokeStyle='#fff9';c.lineWidth=3;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.setLineDash([]);c.restore()}
 const DRINK_HEIGHT=[82,91,100,109,118,127,140,155,167,179,191];
 function drawDrink(l,x,baseY){const img=sprites[l];if(!img||!img.complete||!img.naturalWidth||!img.naturalHeight)return;const h=DRINK_HEIGHT[l],w=h*img.naturalWidth/img.naturalHeight;ellipse(x,baseY,w*.47,Math.max(4,w*.105),'#3c51362c');c.save();c.globalAlpha=1;c.drawImage(img,x-w/2,baseY-h,w,h);c.restore()}
+function breakIce(a){
+ const p=proj(a.x,a.y),w=a.w*1.86*p.s,z=w*1.05,shards=[];
+ for(let i=0;i<14;i++){
+  const theta=i*Math.PI*2/14+(Math.random()-.5)*.4,mag=w*(.65+Math.random()*.95);
+  shards.push({x:(Math.random()-.5)*w*.73,y:-z*(.14+Math.random()*.8),vx:Math.cos(theta)*mag,vy:Math.sin(theta)*mag*.7-w*.55,size:w*(.065+Math.random()*.10),angle:Math.random()*Math.PI,spin:(Math.random()-.5)*11,shade:i%3});
+ }
+ iceBreaks.push({...a,wiggle:0,age:0,shards});
+}
+function drawBrokenIce(a){
+ if(a.age<.12){drawIce(a);return;}
+ const p=proj(a.x,a.y),t=a.age-.12,alpha=Math.max(0,1-t/.52);
+ const colors=['#c9f8ff','#7acbe4','#e8feff'];
+ c.save();c.globalAlpha=alpha;
+ for(const q of a.shards){
+  const x=p.x+q.x+q.vx*t,y=p.y+q.y+q.vy*t+175*t*t;
+  c.save();c.translate(x,y);c.rotate(q.angle+q.spin*t);
+  const r=q.size;
+  c.beginPath();c.moveTo(-r*.8,r*.2);c.lineTo(-r*.18,-r*.95);c.lineTo(r*.68,-r*.38);c.lineTo(r*.88,r*.6);c.lineTo(-r*.24,r*.8);c.closePath();c.fillStyle=colors[q.shade];c.fill();c.strokeStyle='#f0ffff';c.lineWidth=1.1;c.stroke();
+  c.beginPath();c.moveTo(-r*.18,-r*.95);c.lineTo(r*.1,r*.14);c.lineTo(r*.88,r*.6);c.strokeStyle='#ffffffae';c.lineWidth=1;c.stroke();c.restore();
+ }c.restore();
+}
 function drawIce(a){
  c.save();c.translate((a.wiggle||0)*Math.sin(performance.now()/17),0);
  // Square footprint rotated exactly 45 degrees in the horizontal plane.
@@ -230,15 +249,29 @@ function drawIce(a){
  face(right,grad(t[1],b[2],[[0,'#b7e9f4'],[.26,'#78c5e1'],[.62,'#389ac6'],[1,'#94dbe9']]));sideDetails(right,true);
  face(t,grad(t[0],t[2],[[0,'#f3ffff'],[.23,'#bdeef5'],[.53,'#79c8e3'],[.8,'#b7e9f4'],[1,'#e5ffff']]));
  const center=mix(t[0],t[2],.5),inset=t.map(v=>mix(center,v,.78));
- path(inset,.2);c.strokeStyle='#f9ffffc0';c.lineWidth=2.2;c.stroke();c.save();path(t);c.clip();c.beginPath();let h0=mix(t[0],t[3],.3),h1=mix(t[0],t[1],.33);c.moveTo(h0.x,h0.y);c.quadraticCurveTo(t[0].x,t[0].y+7,h1.x,h1.y);c.strokeStyle='#ffffffd9';c.lineWidth=3.6;c.stroke();c.restore();c.restore();
+ path(inset,.2);c.strokeStyle='#f9ffffc0';c.lineWidth=2.2;c.stroke();c.save();path(t);c.clip();c.beginPath();let h0=mix(t[0],t[3],.3),h1=mix(t[0],t[1],.33);c.moveTo(h0.x,h0.y);c.quadraticCurveTo(t[0].x,t[0].y+7,h1.x,h1.y);c.strokeStyle='#ffffffd9';c.lineWidth=3.6;c.stroke();c.restore();
+ if(a.age!==undefined){
+  const progress=Math.min(1,a.age/.09+.18);
+  function fissure(q,coords){
+   c.save();path(q);c.clip();const point=(u,v)=>mix(mix(q[0],q[1],u),mix(q[3],q[2],u),v),pts=coords.map(k=>point(k[0],k[1]));
+   function trace(){c.beginPath();c.moveTo(pts[0].x,pts[0].y);const count=(pts.length-1)*progress;for(let i=1;i<pts.length;i++){if(count>=i)c.lineTo(pts[i].x,pts[i].y);else{const k=Math.max(0,count-i+1),d=mix(pts[i-1],pts[i],k);c.lineTo(d.x,d.y);break}}}
+   trace();c.strokeStyle='#236c949f';c.lineWidth=3.4;c.stroke();trace();c.strokeStyle='#edffff';c.lineWidth=1.5;c.stroke();c.restore();
+  }
+  fissure(left,[[.83,0],[.55,.29],[.71,.51],[.29,.72],[.13,1]]);
+  fissure(left,[[.55,.29],[.22,.37],[.02,.58]]);
+  fissure(right,[[.07,0],[.39,.25],[.26,.49],[.72,.75],[.9,1]]);
+  fissure(t,[[.08,.04],[.44,.43],[.37,.68],[.83,.98]]);
+  fissure(t,[[.44,.43],[.72,.38],[.99,.16]]);
+ }
+ c.restore();
 }
 function drawBall(b){const p=proj(b.x,b.y);drawDrink(b.l,p.x,p.y+(b.r+5)*.98)}
 function trajectory(){let r=radius(active),y=LY;for(;y>r;y-=2){if(balls.some(b=>!b.dead&&pairContact({x:launch,y,l:active},b).d<=1)||ice.some(a=>iceContact(launch,y,a).d<=r))break}let a=proj(launch,LY),b=proj(launch,y);c.save();c.strokeStyle='#fffff2';c.lineWidth=3.5;c.globalAlpha=.9;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.restore()}
-function draw(){bg();const all=[...ice.map(a=>({a,type:0})),...balls.map(a=>({a,type:1}))].sort((a,b)=>a.a.y-b.a.y);for(const i of all)i.type?drawBall(i.a):drawIce(i.a);for(const pulse of pulses){let p=proj(pulse.x,pulse.y),r=ICE_RADIUS*Math.min(1,1-pulse.t/.55+.15);c.save();c.globalAlpha=Math.min(1,pulse.t/.3);c.strokeStyle='#fff4a8';c.lineWidth=5;c.beginPath();c.ellipse(p.x,p.y,r*p.s*1.86,r*1.74,0,0,Math.PI*2);c.stroke();c.restore()}for(const p of particles){let q=proj(p.x,p.y);c.globalAlpha=Math.min(1,p.t*3);ellipse(q.x,q.y,4,4,p.color)}c.globalAlpha=1;if(!flight&&!ended){trajectory();drawBall(make(launch,LY,active))}}
+function draw(){bg();const all=[...ice.map(a=>({a,type:0})),...iceBreaks.map(a=>({a,type:2})),...balls.map(a=>({a,type:1}))].sort((a,b)=>a.a.y-b.a.y);for(const i of all){if(i.type===0)drawIce(i.a);else if(i.type===1)drawBall(i.a);else drawBrokenIce(i.a);}for(const pulse of pulses){let p=proj(pulse.x,pulse.y),r=ICE_RADIUS*Math.min(1,1-pulse.t/.55+.15);c.save();c.globalAlpha=Math.min(1,pulse.t/.3);c.strokeStyle='#fff4a8';c.lineWidth=5;c.beginPath();c.ellipse(p.x,p.y,r*p.s*1.86,r*1.74,0,0,Math.PI*2);c.stroke();c.restore()}for(const p of particles){let q=proj(p.x,p.y);c.globalAlpha=Math.min(1,p.t*3);ellipse(q.x,q.y,4,4,p.color)}c.globalAlpha=1;if(!flight&&!ended){trajectory();drawBall(make(launch,LY,active))}}
 function pos(e){let r=canvas.getBoundingClientRect();return unproj((e.clientX-r.left)*720/r.width,(e.clientY-r.top)*1000/r.height)}
 canvas.addEventListener('pointerdown',e=>{if(flight||ended)return;unlockAudio();canvas.setPointerCapture(e.pointerId);drag='move';position(pos(e).x)});
 canvas.addEventListener('pointermove',e=>{if(drag&&!flight&&!ended)position(pos(e).x)});
 canvas.addEventListener('pointerup',e=>{if(drag&&!flight&&!ended){position(pos(e).x);shoot()}drag=aim=null});canvas.addEventListener('pointercancel',()=>{drag=aim=null});
 $('swap').onclick=()=>{if(flight||ended||swapUsed)return;[active,next]=[next,active];let q=freeLaunch(launch);if(q===null){[active,next]=[next,active];return}launch=q;swapUsed=true;unlockAudio();sfx('swap');refresh()};$('reset').onclick=$('again').onclick=reset;$('nextLevel').onclick=()=>{if(!ice.length&&!flight)reset()};
-function frame(t){acc+=Math.min(.05,(t-last)/1000);last=t;while(acc>=DT){step();acc-=DT}updateSlide();draw();requestAnimationFrame(frame)}reset();requestAnimationFrame(frame);loadNewTeaArt();
+function frame(t){acc+=Math.min(.05,(t-last)/1000);last=t;while(acc>=DT){step();acc-=DT}draw();requestAnimationFrame(frame)}reset();requestAnimationFrame(frame);loadNewTeaArt();
 })();</script></body></html>
